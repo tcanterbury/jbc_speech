@@ -5,7 +5,7 @@
 export const DEV_ORIGIN = 'https://localhost:3000';
 export const variants = {
   installed: { id: 'a1dbced0-d314-4861-a942-e242b76c0dce', port: 44391 },
-  web: { id: '885e4b1b-0d0d-4b62-8473-24ea9c56dd56', baseUrl: 'https://tcanterbury.github.io/jbc_speech' }
+  web: { id: '885e4b1b-0d0d-4b62-8473-24ea9c56dd56', baseUrl: 'https://jbc-ipa.canterburycloud.com' }
 };
 
 /** Returns manifest.xml rewritten to load from baseUrl (no trailing slash) with a new add-in ID. */

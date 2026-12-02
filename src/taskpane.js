@@ -30,10 +30,12 @@ const urlView = new URLSearchParams(location.search).get('view'); // e.g. ?previ
 if (views[urlView]) view = urlView;
 for (const input of viewInputs) input.checked = input.value === view;
 const bySymbol = new Map(symbols.map(item => [item.symbol, item]));
+let tour = null; // browser preview: { items, total, skipped, index, timer } while "Play what I typed" runs
 const player = createAudioPlayer(() => new Audio(), (state, label) => {
-  stopAudio.disabled = state !== 'playing';
-  if (state === 'playing') message(`Playing: ${label}`);
-  if (state === 'ended') message(`Finished: ${label}`);
+  stopAudio.disabled = state !== 'playing' && !tour;
+  if (state === 'playing') message(`${tour ? `${tour.index + 1} of ${tour.total} · ` : ''}Playing: ${label}`);
+  if (state === 'ended' && !tour) message(`Finished: ${label}`);
+  if (tour && state !== 'playing') { const run = tour; run.timer = setTimeout(() => nextTourStep(run), 450); return; }
   if (state === 'missing') message(`No recording from ${speakers[voice.value]} for ${label}.`);
   if (state === 'error') message(`Could not play ${label}. Try again or choose the other voice.`, true);
 });
@@ -55,12 +57,13 @@ function symbolButton(item) {
   button.type = 'button';
   button.textContent = displaySymbol(item);
   button.dataset.long = [...item.symbol].length > 1;
+  button.dataset.symbol = item.symbol;
   const hasAudio = Boolean(recordings[item.symbol]?.[voice.value]?.length);
   button.dataset.audio = hasAudio;
   const audioHint = hasAudio ? `Shift-click to hear ${speakers[voice.value]}` : `No ${speakers[voice.value]} recording`;
   button.title = `${item.name} · ${codepoints(item.symbol)} · ${audioHint}`;
   button.setAttribute('aria-label', `Insert ${item.name}: ${displaySymbol(item)}. ${audioHint}.`);
-  button.addEventListener('click', event => activateSymbol(event, item, insert, playSymbol));
+  button.addEventListener('click', event => activateSymbol(event, item, insertAndMaybePlay, playSymbol));
   button.addEventListener('keydown', event => {
     if (event.shiftKey && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
@@ -108,7 +111,7 @@ function render() {
 function playSymbol(item) {
   return player.play(recordings[item.symbol]?.[voice.value] ?? [], `${displaySymbol(item)} — ${item.name} (${speakers[voice.value]})`);
 }
-function stopPlayback() { player.stop(); stopAudio.disabled = true; }
+function stopPlayback() { endTour(); player.stop(); stopAudio.disabled = true; }
 stopAudio.addEventListener('click', () => { stopPlayback(); message('Audio stopped.'); });
 voice.addEventListener('change', () => {
   stopPlayback();
@@ -125,6 +128,7 @@ async function insert(item) {
   try {
     if (preview) {
       previewText.setRangeText(item.symbol, previewText.selectionStart, previewText.selectionEnd, 'end');
+      updatePlayAll();
     } else {
       await insertIntoWord(window.Word, item.symbol);
     }
@@ -134,6 +138,83 @@ async function insert(item) {
     message('Could not insert. Place the cursor in an editable document and try again.', true);
   } finally { inserting = false; }
 }
+// Browser preview only: a plain click also plays the recording (Shift-click is hard to find and
+// impossible on touch screens). In Word a plain click only inserts.
+const playOnClick = document.getElementById('play-on-click');
+try { if (localStorage.getItem('jbc-speech-play-on-click') === 'off') playOnClick.checked = false; } catch {}
+playOnClick.addEventListener('change', () => {
+  try { localStorage.setItem('jbc-speech-play-on-click', playOnClick.checked ? 'on' : 'off'); } catch {}
+  if (!playOnClick.checked) stopPlayback();
+});
+async function insertAndMaybePlay(item) {
+  await insert(item);
+  if (preview && playOnClick.checked && recordings[item.symbol]?.[voice.value]?.length) void playSymbol(item);
+}
+// Browser preview only: "Play what I typed" plays the recording for each symbol in the practice box, in the
+// order typed, using the chosen voice. Symbols with no recording are skipped. Stop, a new voice, a click
+// or hiding ends it.
+const playAll = document.getElementById('play-all');
+const playAllNote = document.getElementById('play-all-note');
+const longestSymbol = Math.max(...symbols.map(item => item.symbol.length));
+// Reads the practice box left to right, matching the longest inventory symbol at each position
+// (so a prepared affricate like t͡ʃ is one sound, not t, tie bar, ʃ).
+function tourItems() {
+  const text = previewText.value;
+  const items = [];
+  let skipped = 0;
+  for (let i = 0; i < text.length;) {
+    let found;
+    for (let length = Math.min(longestSymbol, text.length - i); length > 0 && !found; length--) found = bySymbol.get(text.slice(i, i + length));
+    if (!found) { i += text.codePointAt(i) > 0xffff ? 2 : 1; continue; }
+    i += found.symbol.length;
+    if (recordings[found.symbol]?.[voice.value]?.length) items.push(found); else skipped++;
+  }
+  return { items, skipped };
+}
+function updatePlayAll() {
+  if (tour) { playAll.textContent = '■ Stop playing'; playAll.setAttribute('aria-pressed', 'true'); playAllNote.textContent = ''; return; }
+  playAll.textContent = '▶ Play what I typed'; playAll.setAttribute('aria-pressed', 'false');
+  const { items, skipped } = tourItems();
+  playAllNote.textContent = items.length || skipped
+    ? `${items.length} sound${items.length === 1 ? '' : 's'} · ${speakers[voice.value]}${skipped ? ` · ${skipped} without a recording` : ''}`
+    : 'Type or click symbols above, then press play.';
+}
+function highlightTour(symbol) {
+  for (const button of library.querySelectorAll('.symbol.tour-now')) button.classList.remove('tour-now');
+  if (symbol) for (const button of library.querySelectorAll('.symbol')) if (button.dataset.symbol === symbol) button.classList.add('tour-now');
+}
+function endTour() {
+  if (!tour) return;
+  clearTimeout(tour.timer);
+  tour = null;
+  highlightTour(null);
+  updatePlayAll();
+}
+function nextTourStep(run) {
+  if (tour !== run) return;
+  if (++run.index >= run.items.length) {
+    const { total, skipped } = run;
+    endTour(); player.stop(); stopAudio.disabled = true;
+    message(`Finished: played ${total} sound${total === 1 ? '' : 's'}${skipped ? ` (${skipped} had no recording)` : ''}.`);
+    return;
+  }
+  highlightTour(run.items[run.index].symbol);
+  void playSymbol(run.items[run.index]);
+}
+playAll.addEventListener('click', () => {
+  if (tour) { stopPlayback(); message('Stopped.'); return; }
+  const { items, skipped } = tourItems();
+  if (!items.length) {
+    message(skipped ? `None of those symbols has a ${speakers[voice.value]} recording.` : 'Type or click some symbols into the practice box first.', true);
+    return;
+  }
+  stopPlayback();
+  tour = { items, total: items.length, skipped, index: -1, timer: undefined };
+  updatePlayAll();
+  nextTourStep(tour);
+});
+previewText.addEventListener('input', updatePlayAll);
+voice.addEventListener('change', updatePlayAll);
 for (const input of viewInputs) input.addEventListener('change', () => {
   if (!input.checked) return;
   view = input.value;
@@ -173,6 +254,7 @@ window.toggleIpaPane = toggleIpaPane;
 if (preview) {
   document.getElementById('preview-area').hidden = false;
   document.getElementById('hide').hidden = true;
+  updatePlayAll();
   message('Browser preview — symbols insert into the practice box.');
 } else if (window.Office) {
   Office.actions.associate('toggleIpaPane', toggleIpaPane);

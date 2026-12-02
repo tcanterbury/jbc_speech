@@ -148,7 +148,7 @@ code{background:color-mix(in srgb,var(--teal) 10%,transparent);padding:1px 5px;b
   <div class="card" style="border-top:6px solid var(--word)">
     <p style="margin-top:0"><span class="pill" style="background:var(--word)">GitHub Pages</span> <b>work PC (IT-managed)</b></p>
     <ul style="margin:0;padding-left:18px;font-size:14px">
-      <li>IT deploys <code>…github.io/jbc_speech/manifest.xml</code></li>
+      <li>IT deploys <code>jbc-ipa.canterburycloud.com/manifest.xml</code></li>
       <li>Nothing installed: no server, no certificate</li>
       <li>Also works in Word on the web</li>
       <li>Update: <code>git push</code> (live in a minute or two)</li>
@@ -161,14 +161,14 @@ code{background:color-mix(in srgb,var(--teal) 10%,transparent);padding:1px 5px;b
     <rect x="20" y="45" width="160" height="60" rx="10" fill="none" stroke="var(--muted)" stroke-width="2"/><text x="100" y="72" font-weight="700">git push</text><text x="100" y="92" font-size="12">to main</text>
     <rect x="230" y="45" width="160" height="60" rx="10" fill="none" stroke="var(--teal)" stroke-width="2"/><text x="310" y="72" font-weight="700">npm test</text><text x="310" y="92" font-size="12">18 tests must pass</text>
     <rect x="440" y="45" width="200" height="60" rx="10" fill="none" stroke="var(--files)" stroke-width="2"/><text x="540" y="72" font-weight="700">build-web.mjs</text><text x="540" y="92" font-size="12">src + manifest.xml + index</text>
-    <rect x="690" y="45" width="290" height="60" rx="10" fill="var(--word)"/><text x="835" y="72" font-weight="700" style="fill:#fff">GitHub Pages</text><text x="835" y="92" font-size="12" style="fill:#fff">tcanterbury.github.io/jbc_speech</text>
+    <rect x="690" y="45" width="290" height="60" rx="10" fill="var(--word)"/><text x="835" y="72" font-weight="700" style="fill:#fff">GitHub Pages</text><text x="835" y="92" font-size="12" style="fill:#fff">jbc-ipa.canterburycloud.com</text>
   </g>
   <g stroke="currentColor" stroke-width="2"><path d="M182 75H226" marker-end="url(#b)"/><path d="M392 75H436" marker-end="url(#b)"/><path d="M642 75H686" marker-end="url(#b)"/></g>
   <text x="500" y="135" font-size="12" text-anchor="middle">.github/workflows/pages.yml · first run needs Settings → Pages → Source: GitHub Actions</text>
 </svg>
 <div class="card" style="border-top:6px solid var(--reg);margin-top:14px">
   <p style="margin-top:0"><span class="pill" style="background:var(--reg)">Online installer</span> <b>personal PC, hosted copy · 6 KB</b></p>
-  <p style="font-size:14px;margin-bottom:0">Download <code>…github.io/jbc_speech/downloads/JBC-Speech-online.zip</code> from the landing page and double-click. It only saves the manifest and adds the one Word registry entry plus a Settings → Apps entry. No server, no certificate, no Node. The pane updates itself with every push.</p>
+  <p style="font-size:14px;margin-bottom:0">Download <code>jbc-ipa.canterburycloud.com/downloads/JBC-Speech-online.zip</code> from the landing page and double-click. It only saves the manifest and adds the one Word registry entry plus a Settings → Apps entry. No server, no certificate, no Node. The pane updates itself with every push.</p>
 </div>
 <div class="callout" style="margin-top:14px"><b>Why the installers aren't code-signed:</b> the "Windows protected your PC" warning comes from the mark Windows puts on downloads. A self-signed certificate wouldn't be trusted on her PC either, and <code>.cmd</code> files can't be signed at all. So the instructions say to right-click the zip → Properties → <b>Unblock</b> before extracting, and the warning never appears. Paid signing (about $10 a month) only makes sense if the installer becomes an <code>.exe</code>.</div>
 <p style="font-size:14px">For IT: <code>docs/IT-deployment.md</code> is a one-page request with the manifest URL, admin-center steps, permissions and data handling, and the audio license.</p>

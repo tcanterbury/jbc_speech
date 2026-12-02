@@ -38,25 +38,30 @@ Installer sources are in `installer/`; the build script is `scripts/package.mjs`
 
 ## Hosted copy (GitHub Pages)
 
-Every push to `main` runs `.github/workflows/pages.yml`, which runs the tests and publishes the site to **https://tcanterbury.github.io/jbc_speech/**:
+Every push to `main` runs `.github/workflows/pages.yml`, which runs the tests and publishes the site to **https://jbc-ipa.canterburycloud.com/** (a custom domain on GitHub Pages; the old `tcanterbury.github.io/jbc_speech` address redirects there):
 - `src/` as-is;
 - `manifest.xml`, pointing at the site, with its own add-in ID;
-- the homepage from `site/` (`index.html`, `home.css`, `home.js`): a live typing demo with playable symbols, features, Chart view showcase, install steps and feedback;
+- the homepage from `site/` (`index.html`, `home.css`, `home.js`): a live typing demo with playable symbols, features, Chart view showcase, install steps and feedback. **Try it in your browser** opens the add-in as a [browser preview](#browser-preview-and-checks) that types into a practice box and plays the recordings;
 - `feedback.html`, a short page linking to the GitHub issue forms for feature requests and bug reports, with a reminder not to include client information.
 
-This is the option for a work PC managed by IT. Nothing is installed: IT deploys `https://tcanterbury.github.io/jbc_speech/manifest.xml` from the Microsoft 365 admin center. See `docs/IT-deployment.md`, a note written for IT. Anyone with the URL can open the site.
+This is the option for a work PC managed by IT. Nothing is installed: IT deploys `https://jbc-ipa.canterburycloud.com/manifest.xml` from the Microsoft 365 admin center. See `docs/IT-deployment.md`, a note written for IT. Anyone with the URL can open the site.
 
 One-time setup on GitHub:
 1. Make the repo public (Settings → General → Danger Zone → Change visibility).
-2. Under Settings → Pages → Build and deployment → Source, choose **GitHub Actions**.
+2. Under Settings → Pages → Build and deployment → Source, choose **GitHub Actions**. Do not use "Deploy from a branch": that serves the README through Jekyll, so the homepage and its CSS never appear.
+3. Custom domain: in Settings → Pages enter `jbc-ipa.canterburycloud.com`, and point a `CNAME` DNS record for `jbc-ipa` at `tcanterbury.github.io`. Tick **Enforce HTTPS** once the certificate is issued. The `CNAME` file in the repo root is only used by branch deploys; with GitHub Actions the domain comes from the Settings page.
+
+The build upgrades an `http://` base URL to `https://`. GitHub reports `http://` for a custom domain until HTTPS is enforced, and add-in URLs must be HTTPS, so without this the deploy fails and the previous (or no) site stays up. If the live site shows the README instead of the homepage, check Settings → Pages → Source and the latest **Deploy to GitHub Pages** run in the Actions tab.
+
+To use the plain `github.io` address instead, remove the custom domain in Settings → Pages, delete `CNAME`, and set `variants.web.baseUrl` in `scripts/manifest-variant.mjs` and the links in `src/*.html` back. IT would then need the new manifest URL.
 
 `npm.cmd run build:web` builds the same site locally into `dist/web`.
 
 ### Where the hosted manifest goes
 
-- **Personal Windows PC, easiest:** the **online installer**, `https://tcanterbury.github.io/jbc_speech/downloads/JBC-Speech-online.zip` (6 KB, linked from the landing page). It saves the hosted manifest to `%LOCALAPPDATA%\JBC Speech (online)`, registers it with Word (the same registry value as `npm run sideload`) and adds a Settings → Apps uninstall entry. There's no server, certificate or Node. Sources are in `installer/online/`; `scripts/build-web.mjs` zips them with the site's manifest on every deploy.
+- **Personal Windows PC, easiest:** the **online installer**, `https://jbc-ipa.canterburycloud.com/downloads/JBC-Speech-online.zip` (6 KB, linked from the landing page). It saves the hosted manifest to `%LOCALAPPDATA%\JBC Speech (online)`, registers it with Word (the same registry value as `npm run sideload`) and adds a Settings → Apps uninstall entry. There's no server, certificate or Node. Sources are in `installer/online/`; `scripts/build-web.mjs` zips them with the site's manifest on every deploy.
 
-For the routes below, download `https://tcanterbury.github.io/jbc_speech/manifest.xml` (right-click → Save link as). Menu labels vary a little between Word versions.
+For the routes below, download `https://jbc-ipa.canterburycloud.com/manifest.xml` (right-click → Save link as). Menu labels vary a little between Word versions.
 
 - **Work PC managed by IT:** IT uploads the manifest from the Microsoft 365 admin center (Settings → Integrated apps → Upload custom apps). Forward `docs/IT-deployment.md`.
 - **Word on Windows, adding it yourself (shared-folder catalog):**
@@ -114,7 +119,11 @@ Recordings are local to this project and served by the local server; listening d
 
 ## Browser preview and checks
 
-`npm.cmd run preview` serves a standalone practice view at `http://localhost:3001/?preview=1`. The practice box receives symbols instead of a Word document. Preview does not require trusting a certificate and is not evidence that Word integration works.
+`npm.cmd run preview` serves a standalone practice view at `http://localhost:3001/?preview=1`. The same view is on the hosted site at `https://jbc-ipa.canterburycloud.com/taskpane.html?preview=1` (the homepage's **Try it in your browser**); add `&view=chart` for Chart view. The practice box receives symbols instead of a Word document. Preview does not require trusting a certificate and is not evidence that Word integration works.
+
+**Playing sounds in the preview:** the preview has a **Play the sound when I click a symbol** option, ticked by default. A plain click types the symbol *and* plays the selected voice's recording (symbols without a ♪ just type). Untick it to type silently; the choice is remembered when browser storage is available. Shift-click still plays without typing, but a plain click needs no keyboard modifier, so it works on phones and tablets. This option exists only in the browser preview: inside Word a plain click still only inserts, and Shift-click plays.
+
+**Play what I typed:** the button under the practice box plays the recording for every symbol in the box, in the order they were typed, using the selected voice, so you can hear a whole transcription. Symbols without a recording are skipped, and the note beside the button says how many sounds will play and how many are skipped. The symbol being played is highlighted in the grid and the status bar shows progress (for example "2 of 5"). Prepared affricates such as t͡ʃ count as one symbol. Press the button again, or use Stop audio, to stop; changing voice also stops it. Like the option above, it is only in the browser preview.
 
 `npm.cmd test` checks inventory consistency, search, combining marks, insertion/cursor behavior using a Word API test double, toggle sequencing, close-event synchronization, and recovery from a failed toggle. `npm.cmd run validate` checks the Office manifest. Real Word acceptance testing is still required:
 

@@ -65,7 +65,7 @@ Decided 2026-11-26: keep the installer, and also publish a hosted copy in case h
 
 | Piece | Choice |
 |---|---|
-| Host | GitHub Pages at `https://tcanterbury.github.io/jbc_speech/`. The repo is made public (free Pages needs that). |
+| Host | GitHub Pages at `https://jbc-ipa.canterburycloud.com/`. The repo is made public (free Pages needs that). |
 | Build | `scripts/build-web.mjs` → `dist/web`: `src/` as-is, plus `manifest.xml` (web ID `885e4b1b…`, every URL on the Pages base) and an `index.html` landing page with a browser-demo link (`taskpane.html?preview=1`). |
 | Deploy | `.github/workflows/pages.yml` on push to `main`: `npm test`, then `configure-pages` (supplies the real base URL as `PAGES_BASE_URL`), build, `upload-pages-artifact`, `deploy-pages`. A custom workflow means no Jekyll processing. |
 | Manifests | `scripts/manifest-variant.mjs` holds the IDs and URLs of all three copies (dev, installed, web), plus `makeManifest()`, which refuses non-HTTPS URLs and fails if any `localhost:3000` survives. Used by both build scripts; covered by `tests/manifest.test.mjs`. |
