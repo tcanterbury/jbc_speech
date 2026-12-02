@@ -11,7 +11,9 @@ import { makeManifest, variants } from './manifest-variant.mjs';
 
 const project = fileURLToPath(new URL('..', import.meta.url));
 const out = path.join(project, 'dist', 'web');
-const baseUrl = (process.env.PAGES_BASE_URL || variants.web.baseUrl).replace(/\/+$/, '');
+// configure-pages reports http:// for a custom domain until "Enforce HTTPS" is ticked, but Pages always
+// serves https and Office add-ins require it, so upgrade rather than fail the deploy.
+const baseUrl = (process.env.PAGES_BASE_URL || variants.web.baseUrl).replace(/\/+$/, '').replace(/^http:\/\//i, 'https://');
 const { version } = JSON.parse(await readFile(path.join(project, 'package.json'), 'utf8'));
 
 await rm(out, { recursive: true, force: true });
